@@ -1,6 +1,6 @@
 ---
 name: blog
-description: Blog writing workflows. `/blog write` turns a work session's back-and-forth (this conversation, a named Claude Code session, or a task's STATE.md, log and commits) into a publishable markdown article with a clear topic and angle; it asks about unclear direction, audience, and what may be named, proposes angles, titles, and tags, and runs fact-check and the matching humanizer before delivering a file. Never publishes.
+description: Turn a work session into a publishable markdown article with one topic and angle. Asks about unclear direction, audience, and naming; runs fact-check and the matching humanizer. Never publishes.
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Bash, AskUserQuestion, WebSearch, WebFetch
 ---

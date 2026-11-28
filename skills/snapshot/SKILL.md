@@ -1,6 +1,6 @@
 ---
 name: snapshot
-description: Build and read a cited, incremental knowledge snapshot of a project (architecture, facts and conventions, defects, decision history, plans, conflicts) from its repos, open PRs, Jira, Slack, Google Docs and task STATE.md files. Use `/snapshot setup` to configure a project (also runs on first sync); use `/snapshot sync` to refresh (manual only, at most once per hour); use `/snapshot ask <question>` to answer from the snapshot alone; `delegate` and `ship` load it in read mode.
+description: Build and read a cited, incremental knowledge snapshot of a project from its repos, PRs, Jira, Slack, Docs and task state. Setup, sync and ask modes; `delegate` and `ship` load it read-only.
 user-invocable: true
 allowed-tools: read, write, edit, grep, bash, github, agent
 ---

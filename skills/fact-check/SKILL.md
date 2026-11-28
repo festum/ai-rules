@@ -1,6 +1,6 @@
 ---
 name: fact-check
-description: Verify the factual claims in an article, post, or doc draft against inspected evidence before it is published. Run it before `humanizer` / `humanizer-zh` / `humanizer-ref`, which fix style only, and re-check claims they touched. Use for writing that states facts, numbers, dates, prices, rules, versions, quotes, or "first/only/largest" claims.
+description: Verify factual claims in a draft against inspected evidence before publication. Run before the humanizers, which change style only, and re-check claims they touched. Use for drafts with externally checkable assertions.
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Bash, WebSearch, WebFetch
 ---

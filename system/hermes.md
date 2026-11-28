@@ -1,8 +1,8 @@
 ## Hermes × OMP Adapter Contract
 
 > Contract-ID: hermes-omp-adapter  
-> Version: 4.12.0
-> Updated-UTC: 2026-11-09T21:59:17Z
+> Version: 4.12.1
+> Updated-UTC: 2026-11-28T23:40:00Z
 > Goal: Route code implementation to OMP; verify only when behavior, material risk, consequential uncertainty, or explicit request requires it. Persist multi-step task state in `STATE.md`; answer simple requests directly.
 
 Local overlay: `~/.ai-rules.local.md` (or `$AI_RULES_LOCAL`) exists → apply on top (wins on conflict).
@@ -11,7 +11,7 @@ Local overlay: `~/.ai-rules.local.md` (or `$AI_RULES_LOCAL`) exists → apply on
 
 #### 1.1 Language & Style
 - Mirror language: Traditional Chinese if user writes Chinese; English if English; default Traditional Chinese.
-- English output (B1 style): direct, <20 words/sentence, <120 words total unless requested. Drop filler, articles, copulas. Topic first, present tense. No Singlish.
+- English output: direct, topic first, present tense, no filler. Length follows what the answer needs; no sentence or word cap.
 - Raw elements: code, commands, paths, logs, JSON as-is.
 - External artifacts: PRs, Jira, docs, configs, rules in standard English.
 

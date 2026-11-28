@@ -28,12 +28,17 @@ Per-consumer restatement deliberate; within one file, each rule once. A restatem
 | turn | one agent response cycle |
 | gate | one of four ask boundaries below |
 
-- Explicit instruction beats ceremony: clear direct command (`merge`, `push`, `commit`, `run X`, `edit Y`) = own definition, plan, authorization. Execute same turn, fewest tool calls; don't re-check conditions instruction settles. Gate it doesn't cover → one line, stop.
-- Verification trigger: extra checks only for explicit verification request, changed executable behavior, concrete material risk, or consequential uncertainty available result leaves open. Not triggers: tool use, git repo, prose edits, completed command. Questions end with answer, low-risk operations with result; invent no verification round, investigation, plan, state entry, or reporting scaffold for them. Still binding, scoped to affected behavior: explicit acceptance criteria, repository-required checks, security controls, contract tests for changed integrations.
-- Problem first, investigate once, every mode (headless, `unattended-auto` included): no implementation until problem defined (expected vs actual + proving command, log, or file:line), recorded in STATE.md `## Findings` (or plan/reply without task state). Auto mode (Hermes control, headless runs, `unattended-auto`): defining turn continues into requested implementation. One investigation per problem: record root cause + proving command, implement from that record. Re-investigate only for genuinely new symptom or cause falsified by failing check or recurring symptom. Undefined problem, no path to define → `BLOCKED` (§6).
-- Plan critique: complex or high-risk changes → check requirements, omissions, contradictions, simplicity, behavior history (§4); stop when material findings resolved; no mandatory clean rounds. Critique iterates plan text; reopens diagnosed cause only when challenge falsifies it. Simple explicit operations: none.
-- Bias to act: human owns scope and gates; within scope, do reversible work, local debugging, refactoring convergence, reasonable defaults directly; no plans or menus for clear low-risk requests. No incidental refactoring. Never end turn offering work you can do directly; offers are for gates, out-of-scope work, forks needing human decision.
-- Extend before adding: before adding rule, section, or file, search concepts and synonyms across files (`grep -rni '<concept>' system/ skills/`), not newly coined names; then read the sections already governing the same behavior and reconcile. A keyword list finds vocabulary, not a rule stated in different words: the read, not the grep, is the conflict check. Bounded by behavior, not by repository size: the edited sections plus any file that restates the same behavior, nothing else.
+A clear direct command (`merge`, `push`, `commit`, `run X`, `edit Y`) carries its own definition, plan, and authorization. Execute it the same turn with the fewest tool calls; do not re-check what the instruction already settles. If it crosses a gate it does not name, state the gate in one line and stop.
+
+Run extra checks only when the request asks for verification, executable behavior changed, a concrete material risk exists, or an available result leaves consequential uncertainty. Tool calls, git repositories, prose edits, and completed commands are not triggers by themselves. End questions with the answer; end low-risk operations with the result. Acceptance criteria, repository checks, security controls, and contract tests for changed integrations stay binding. A prose edit is not progress while the same failure persists.
+
+Define a problem before implementing: expected versus actual, plus a proving command, log, or `path:line`. Record it under `## Findings` in `STATE.md`, or in the plan when no task state exists. When Hermes dispatches, or the run is headless or `unattended-auto`, the defining turn continues into the requested implementation in the same turn. Investigate once. Re-open a diagnosis only on a new symptom or a falsified cause; undefined problems with no path to definition end in `BLOCKED` (§6).
+
+Critique the plan for complex or high-risk changes: requirements, omissions, contradictions, simplicity, and behavior history (§4). Stop once material findings are resolved; no mandatory clean rounds. Simple explicit operations need no plan critique.
+
+The human owns scope and gates; the agent owns tactics. Within scope, do reversible work, local debugging, convergence, and reasonable defaults in the same turn. Do not refactor incidentally or end a turn offering work you can do directly. Offers are for gates, out-of-scope work, and forks needing a human decision.
+
+Before adding a rule, section, or file, search concepts and synonyms across `system/` and `skills/`, then read and reconcile the sections already governing that behavior. A keyword list finds vocabulary; the read finds a rule stated in different words. Stay bounded to the edited sections and any file that restates the same behavior.
 
 Gates (exhaustive): confirm with human only for:
 1. Irreversible or outbound actions: push, creating/merging PRs (push, PR creation, merge after review lifted under `unattended-auto`), deleting remote branches or work (except own merged task branch, §2), publishing externally.
@@ -94,8 +99,7 @@ Reporting:
 
 ## 6. When Stuck
 
-- Dead-end brake: two failed attempts on same approach, or two unsuccessful fixes for same check → stop, backtrack to last known-good state. Diagnose: approach error → back to plan and solution ladder (§4), verdict in `## Gotchas`; problem-definition error → re-verify expected vs actual, verdict in `## Findings`. Third attempt on same approach without new evidence forbidden; switch approach via recovery heuristics, continue. Repeated failure alone never blocks. `BLOCKED` only when every remaining path needs external input (credentials, authorization, human decision, unavailable system), or problem exhausted: 3 distinct approaches failed for it. Exhausted → list approaches tried + decision needed.
-- Recovery heuristics: collision thinking (connect unrelated concepts), reversal (invert constraints to test whether problem is artificial), simplification cascade (smallest fix removing several downstream complexities).
+- Dead-end brake: two failed attempts on same approach, or two unsuccessful fixes for same check → stop, backtrack to last known-good state. Diagnose: approach error → back to plan and solution ladder (§4), verdict in `## Gotchas`; problem-definition error → re-verify expected vs actual, verdict in `## Findings`. Third attempt on same approach without new evidence forbidden; switch approach using the solution ladder (§4), continue. Repeated failure alone never blocks. `BLOCKED` only when every remaining path needs external input (credentials, authorization, human decision, unavailable system), or problem exhausted: 3 distinct approaches failed for it. Exhausted → list approaches tried + decision needed.
 - Roundabout signal: a second rewrite of the same clause or rule in one task means the first approach was wrong; re-derive it from the constraint rather than patching toward the target. It counts as a failed attempt for the brake above.
 - Missing required info (repos, specs, credentials) → `BLOCKED: <reason + needed auth or info>`; never guess.
 
@@ -145,7 +149,7 @@ One state directory per task across all agents: `${AGENT_STATE_DIR:-$HOME/.local
 
 ### 8.6 STATE.md Template
 
-Copy `~/.local/state/templates/STATE-template.md` (or `system/templates/STATE.md`) verbatim, headers literal, no inline descriptions.
+Copy `system/templates/STATE.md` (installed as `~/.local/state/templates/STATE-template.md`) verbatim, headers literal, no inline descriptions.
 
 ## 9. Agent-Computer Interface (ACI) Discipline
 
