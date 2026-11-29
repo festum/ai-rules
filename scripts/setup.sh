@@ -91,6 +91,7 @@ SUPERPOWERS_SKILLS=(
 ANTHROPICS_REPO="https://github.com/anthropics/skills.git"
 ANTHROPICS_CACHE="$HOME/.cache/ai-rules/anthropics-skills"
 ANTHROPICS_SKILLS=(
+    claude-api
     doc-coauthoring
     docx
     pdf
@@ -839,7 +840,7 @@ setup_skills() {
 
     local retired
     for path in "${EDITOR_SKILLS_PATHS[@]}"; do
-        for retired in writing-plans executing-plans subagent-driven-development using-git-worktrees requesting-code-review verification-before-completion brainstorming finishing-a-development-branch test-driven-development brand-guidelines canvas-design claude-api mcp-builder web-artifacts-builder webapp-testing parallel-ci-triage parallel-code-review parallel-exploring parallel-test-fixing setting-up-ci setting-up-terraform codebase-onboarding token-budget-advisor; do
+        for retired in writing-plans executing-plans subagent-driven-development using-git-worktrees requesting-code-review verification-before-completion brainstorming finishing-a-development-branch test-driven-development brand-guidelines canvas-design mcp-builder web-artifacts-builder webapp-testing parallel-ci-triage parallel-code-review parallel-exploring parallel-test-fixing setting-up-ci setting-up-terraform codebase-onboarding token-budget-advisor; do
             if [ -L "$path/$retired" ]; then
                 rm -rf "${path:?}/${retired:?}"
                 print_warning "Removed retired $retired link from $path"
