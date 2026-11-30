@@ -58,7 +58,7 @@ Notes:
     - Downloaded shared packs live as real dirs under \`~/.agents/skills\`; other agents only get symlinks.
     - External packs (cc-skills-golang) are installed/updated via \`npx skills\`.
     - Selective Superpowers skills sync/update from obra/superpowers (not full plugin).
-    - Selective Anthropic skills sync/update from anthropics/skills (not full pack).
+    - Selective Anthropic skills sync/update from anthropics/skills (not full pack), plus a standalone prompt-audit mirror for all agents.
     - humanizer + task-observer sync from upstream repos into \`~/.agents/skills\` (not git submodules).
     - show-me syncs from humanlayer/skills (one skill out of a plugin monorepo, not the full pack).
     - grill-me + grilling + to-questionnaire sync from mattpocock/skills (grill-me only delegates to grilling).
@@ -91,12 +91,19 @@ SUPERPOWERS_SKILLS=(
 ANTHROPICS_REPO="https://github.com/anthropics/skills.git"
 ANTHROPICS_CACHE="$HOME/.cache/ai-rules/anthropics-skills"
 ANTHROPICS_SKILLS=(
-    claude-api
     doc-coauthoring
     docx
     pdf
     skill-creator
     xlsx
+)
+ANTHROPICS_SPARSE_DIRS=(
+    skills/doc-coauthoring
+    skills/docx
+    skills/pdf
+    skills/skill-creator
+    skills/xlsx
+    skills/claude-api/shared
 )
 
 # Single-skill upstream repos (SKILL.md at repo root). Not kept as ai-rules submodules.
@@ -621,12 +628,15 @@ install_anthropics_skills() {
             return 0
         fi
         print_info "Cloning anthropics/skills into cache..."
-        if ! git clone --depth 1 "$ANTHROPICS_REPO" "$ANTHROPICS_CACHE"; then
+        if git clone --filter=blob:none --sparse --depth 1 "$ANTHROPICS_REPO" "$ANTHROPICS_CACHE"; then
+            git -C "$ANTHROPICS_CACHE" sparse-checkout set "${ANTHROPICS_SPARSE_DIRS[@]}" || true
+        elif ! git clone --depth 1 "$ANTHROPICS_REPO" "$ANTHROPICS_CACHE"; then
             print_warning "Anthropic skills clone failed; continuing setup"
             return 0
         fi
     elif network_available; then
         print_info "Updating Anthropic skills cache..."
+        git -C "$ANTHROPICS_CACHE" sparse-checkout set "${ANTHROPICS_SPARSE_DIRS[@]}" >/dev/null 2>&1 || true
         if ! git -C "$ANTHROPICS_CACHE" fetch --depth 1 origin HEAD \
             || ! git -C "$ANTHROPICS_CACHE" reset --hard FETCH_HEAD; then
             print_warning "Anthropic skills cache update failed; continuing with existing cache"
@@ -668,12 +678,71 @@ install_anthropics_skills() {
             print_warning "Removed stale artifacts-builder from $target (now web-artifacts-builder)"
         fi
     done
+    rm -rf "$agents_skills/claude-api"
+    for target in "${AGENT_SKILL_LINK_TARGETS[@]}" "$HOME/.openclaw/skills"; do
+        stale="$target/claude-api"
+        if [ -L "$stale" ] || [ -e "$stale" ]; then
+            rm -rf "$stale"
+            print_warning "Removed stale claude-api from $target (prompt-audit mirror only)"
+        fi
+    done
 
     if [ "$synced" -gt 0 ]; then
         print_status "Anthropic skills up to date: $synced in ~/.agents/skills (missing=$missing)"
     else
         print_warning "No Anthropic skills synced; continuing setup"
     fi
+
+    install_prompt_audit_standalone
+}
+
+install_prompt_audit_standalone() {
+    echo -e "${BLUE}\U0001F50D Updating standalone prompt-audit...${NC}"
+
+    local src="$ANTHROPICS_CACHE/skills/claude-api/shared/prompt-audit.md"
+    if [ ! -f "$src" ]; then
+        print_warning "prompt-audit source missing: $src; skipping mirror"
+        return 0
+    fi
+
+    local agents_skills="$HOME/.agents/skills"
+    local dest="$agents_skills/prompt-audit"
+    mkdir -p "$dest"
+    cp -f "$src" "$dest/prompt-audit.md"
+    cat > "$dest/SKILL.md" <<'EOF'
+---
+name: prompt-audit
+description: Audit existing prompts, tool descriptions, skills, and agent configuration files for dated patterns (cruft). Use when asked to prompt-audit, review prompts, or check whether a prompt update improved. Standalone mirror of anthropics/skills claude-api shared/prompt-audit.md (also reachable as `/claude-api prompt-audit` where claude-api is installed).
+user-invocable: true
+---
+
+# prompt-audit (standalone mirror)
+
+Standalone wrapper so every agent gets the same guide without depending on the
+`claude-api` skill being installed.
+
+Upstream source (verbatim, never paraphrased):
+`skills/claude-api/shared/prompt-audit.md` in
+https://github.com/anthropics/skills (cached at
+`~/.cache/ai-rules/anthropics-skills`). The `prompt-audit.md` beside this file
+is that exact copy. Follow it in order: Step 0 (scope and target model),
+inventory, provenance, pattern scan, then both deliverables (Step 5 audit
+report, Step 6 proposed diff). Propose, never apply, without explicit request.
+EOF
+
+    local target link
+    for target in "${AGENT_SKILL_LINK_TARGETS[@]}"; do
+        mkdir -p "$target"
+        link="$target/prompt-audit"
+        if [ -L "$link" ]; then
+            rm "$link"
+        elif [ -e "$link" ]; then
+            rm -rf "$link"
+        fi
+        ln -sfn "$dest" "$link"
+    done
+
+    print_status "prompt-audit mirror up to date in ~/.agents/skills (all targets)"
 }
 
 # Clone/update an upstream repo and copy one skill dir into ~/.agents/skills/<name>.
@@ -864,7 +933,7 @@ setup_skills() {
     echo ""
     echo -e "${BLUE}🔄 Re-run anytime to update everything:${NC}"
     echo "  $0 skills   # or: $0 update"
-    echo "  Updates: ai-rules skill links + submodules + golang + Anthropic + Superpowers + humanizer + task-observer + show-me + mattpocock (grill-me, grilling, to-questionnaire)"
+    echo "  Updates: ai-rules skill links + submodules + golang + Anthropic (+ prompt-audit mirror, all agents) + Superpowers + humanizer + task-observer + show-me + mattpocock (grill-me, grilling, to-questionnaire)"
 }
 
 # Main command handling

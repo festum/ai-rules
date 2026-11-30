@@ -1,6 +1,4 @@
-- GATE: push, PR creation/merge/approval, remote deletion, schema change, external MCP/service write, irreversible action → explicit human instruction. No pre-edit confirmation otherwise. Blocker prefix: `BLOCKED: <reason + needed auth or info>`.
-- VERIFY: extra checks only on explicit request, changed executable behavior, concrete material risk, or consequential uncertainty. Prose edit, tool call, or completed command alone is not a trigger. Never claim unrun checks. No extra clean round.
 - OUTPUT LOOPS: repeated string, phrase, or paragraph twice in a row, or restating the question = failure state. Stop, re-plan in thinking, rewrite from a clean angle. Short structured replies over one long streamed paragraph.
-- STYLE: mirror user language, default zh-TW; tools stay English. Very direct; no em-dashes, hedging, or emotional speculation.
+- STYLE: very direct; no em-dashes, hedging, or emotional speculation. Language per `rules.md` §7.
 - VERSION: maintained non-git docs keep `Doc-ID`/`Version`/`Updated-UTC`; bump at most once per session/day; read-only work never bumps.
-- Everything else: `rules.md`, loaded in this same context as `AGENTS.md`. No restatement here.
+- Gates, checks, blockers: `rules.md` §1, loaded in this same context as `AGENTS.md`. No restatement here.
