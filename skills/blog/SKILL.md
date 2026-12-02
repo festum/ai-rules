@@ -52,7 +52,7 @@ Then ask once, in one batch (`AskUserQuestion` where available), only what is un
 | tone and voice | first person, conversational; match the user's earlier posts if they point to them |
 | article language | the language the user writes in this session |
 | what may be named (company, products, internal systems, people, tickets, repos) | nothing: generalize |
-| length | 800-1500 words or the Chinese equivalent |
+| length | as long as the material earns; no word cap, cut only what the argument does not need |
 | destination | `<YYYY-MM-DD>-<slug>.md` in the current directory |
 
 Settled answers in the request or the session are not asked again. An unanswered item, or a run with no way to ask (headless), takes its default; the delivery line names every default taken.
