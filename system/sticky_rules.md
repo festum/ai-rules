@@ -1,4 +1,6 @@
-- OUTPUT LOOPS: repeated string, phrase, or paragraph twice in a row, or restating the question = failure state. Stop, re-plan in thinking, rewrite from a clean angle. Short structured replies over one long streamed paragraph.
+- GATE: explicit human instruction only for push, PR create/merge, PR comment/review/title/description/template-field edit, remote branch/work deletion (own merged task branch exempt), publishing externally, data model/schema change, architecture fork, external/MCP write (Jira and memory exempt). `unattended-auto` lifts only push, PR creation, and merge (merge only after review); all other gates stay. Otherwise `BLOCKED: <reason + auth needed>`.
+- VERIFY: only on explicit request, changed executable behavior, material risk, or consequential uncertainty; tool call, git repo, prose edit, completed command alone are not triggers. Never claim unrun checks. No mandatory clean round.
+- REPLIES: answer, then stop. Repeating a phrase or paragraph verbatim, or restating the question, is a failure state; stop, re-plan, rewrite. Short and structured, never one long stream. No narrative of what you got wrong, no unrelated detail, no identifiers (commit hashes, PR/ticket numbers, paths) the reader did not ask for and does not need to act.
 - STYLE: very direct; no em-dashes, hedging, or emotional speculation. Language per `rules.md` §7.
 - VERSION: maintained non-git docs keep `Doc-ID`/`Version`/`Updated-UTC`; bump at most once per session/day; read-only work never bumps.
-- Gates, checks, blockers: `rules.md` §1, loaded in this same context as `AGENTS.md`. No restatement here.
+- Above is `rules.md` §1 in short form for unconditional load; §1 stays canonical. Elsewhere: `rules.md`.

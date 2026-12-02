@@ -45,17 +45,25 @@ Local checkpoints are the one exception to the types above: work committed befor
 
 ## 2. Syncing the base branch
 
-- `git fetch origin`, then **merge** the base branch: repo default branch (`git symbolic-ref refs/remotes/origin/HEAD`) unless the PR targets another. Do not rebase.
+Sync early and often, not once at the end:
+
+- When work starts in a repo, and again after a long gap (new task, dispatch, resume).
+- Before reading repo code to answer or plan, before commit, and before push.
+- Whenever a tool result, CI log, or the human shows the base moved.
+
+Each time: `git fetch origin`, then **merge** the base branch — repo default branch (`git symbolic-ref refs/remotes/origin/HEAD`) unless the PR targets another. Do not rebase.
+
 - Resolve conflicts in favor of this branch's changes.
 - After a merge, review what the base brought in: reusable helpers/modules or spec changes needing adjustment. Rerun required checks invalidated by that merge; do not repeat checks backed by valid evidence on unchanged inputs.
+- A clean checkout not in use can simply take `pull --ff-only`. A dirty or in-use checkout merges `origin/<default>` into the current branch; never switch the branch under a running task.
+- Fetch or merge fails (offline, auth, divergence): say so, mark answers `UNVERIFIED: freshness`, and stop before writing. Never stash, reset, or force past it.
+- A stale base is the usual cause of a check that goes green locally and red after merge, so merging early is cheaper than debugging it later.
 
 ## 3. Push gate
 
-Every commit that can be pushed passes the §8 review gate first; a `wip:` checkpoint does not need it, its final replacement does.
+Commits need no gate: commit in-scope work when it is ready, after the §8 self-review. "push" means commit then push. Push is the gate.
 
-Interactive sessions: commit only when the human explicitly asks; "push" means commit then push. Until then, leave changes in the working tree.
-
-Auto mode (dispatched runs: Hermes direct rule/config edits, OMP executing a delegated task): checkpoint commits are allowed, always with the `wip:` prefix. Commit mode is determined by invocation: headless flags (`-p`, `--auto-approve`, `--approval-mode=yolo`) = `auto`; interactive TTY without them = human session. Misclassification is low-stakes: worst case is extra local commits, squashed at push.
+A `wip:` checkpoint needs no §8 review; its final replacement does.
 
 Checkpoints exist so unverified work is never lost. They stay local and are never pushed. Verification passing retires one: `git reset --soft <sha before the wip commit>`, then the final commit per §1. Verification failing keeps the `wip:` commit as the resume point. A session that ends with `wip:` commits still present reports them, never pushes them.
 
@@ -98,14 +106,16 @@ Merge authority belongs to Hermes only (the human when Hermes is absent). Execut
 
 The stash stack is shared across worktrees and sessions, so never use bare `git stash` / `git stash pop`. Prefer a `wip:` checkpoint commit (§3). If you must stash: `git stash push -u -m "<unique-tag>"`, record its SHA from `git stash list --format='%H %gs'`, restore with `git stash apply <sha>`, then drop that entry after finding it again by tag.
 
-## 7. Committer identity and signing
+## 7. Committer identity, hooks, and signing
 
 - Committer identity comes from git config (`user.name`, `user.email`). Never override it per commit: no `--author`, no `GIT_AUTHOR_*` / `GIT_COMMITTER_*` env, no ad-hoc config override. If the commit needs an identity that differs from git config, stop and ask the human.
-- If the repo or machine already has commit signing configured (`commit.gpgsign`, SSH signing, or CI signature checks), keep signing on every commit. Never pass `--no-gpg-sign` or disable signing to make a commit go through; if signing fails, report and stop instead of bypassing.
+- Hooks are installed before the first commit, not when one fails: a repo with `.pre-commit-config.yaml` must have `pre-commit install` run, so `.git/hooks/pre-commit` exists. Check once per repo per session (`test -f .git/hooks/pre-commit`); install it if missing. Do the same when the config appears mid-task.
+- A failing hook is the check's verdict, not an obstacle: fix the finding and commit again. Never `--no-verify`, `HUSKY=0`, or `SKIP=` past a failing hook unless the current message explicitly authorizes it. A hook that is broken rather than failing (missing tool, bad interpreter, crash, network error) is repaired the same way, by fixing the hook environment, not by skipping it.
+- Every commit is signed. Never pass `--no-gpg-sign`, clear `commit.gpgsign`, or hand-edit the object to skip the signature. When signing fails, diagnose and restore signing rather than committing unsigned: check `git config --get gpg.format`, `user.signingkey`, `gpg.program`, that the key exists and is unlocked, and that `gpg.ssh.allowedSignersFile` is present for SSH signing; then retry. Report the failure and the repair attempted; do not leave an unsigned commit behind.
 
-## 8. Pre-commit review gate
+## 8. Pre-commit review
 
-Every commit that can be pushed passes this gate before staging; `rules.md` §5 owns the criteria. A `wip:` checkpoint is exempt until it becomes the final commit, which then passes the gate in full.
+Every commit that can be pushed gets this self-review before staging; `rules.md` §5 owns the criteria. It is a review step, not an ask-boundary: it blocks nothing and needs no approval. A `wip:` checkpoint skips it until it becomes the final commit, which then gets the full review.
 
 - Read the whole diff first: every hunk necessary, nothing duplicated in it, and every new helper, component, query, or dependency checked against an existing one and replaced by it when that one fits.
 - Fix or drop what fails in the same pass. Never defer it to review or a follow-up, and never commit "for now".

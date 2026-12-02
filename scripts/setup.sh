@@ -339,6 +339,72 @@ link_skills_into() {
     print_status "$editor: linked/kept=$linked refreshed=$refreshed skipped_owned=$skipped"
 }
 
+# Setup OMP TTSR rules (per-file symlinks; the plugin owns nothing here, ai-rules does)
+setup_ttsr_rules() {
+    local ttsr_src="$REPO_ROOT/system/rules"
+    local ttsr_targets=("$HOME/.omp/agent/rules" "$HOME/.omp/profiles/work/agent/rules")
+
+    [ -d "$ttsr_src" ] || return 0
+
+    for target in "${ttsr_targets[@]}"; do
+        mkdir -p "$target"
+        # Drop links whose source disappeared from ai-rules; keep foreign rules intact.
+        for link in "$target"/*.md; do
+            [ -L "$link" ] || continue
+            local src=""
+            src=$(readlink "$link")
+            case "$src" in
+                "$ttsr_src"/*) [ -f "$src" ] || { rm -f "$link"; print_status "Removed stale TTSR link: $target/$(basename "$link")"; } ;;
+            esac
+        done
+        for rule in "$ttsr_src"/*.md; do
+            [ -f "$rule" ] || continue
+            local dest=""
+            dest="$target/$(basename "$rule")"
+            if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$rule" ]; then
+                continue
+            fi
+            if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+                print_warning "Backing up existing TTSR rule: $dest -> $dest.bak"
+                mv "$dest" "$dest.bak"
+            fi
+            ln -sfn "$rule" "$dest"
+            print_status "TTSR linked: $target/$(basename "$rule")"
+        done
+    done
+}
+
+# Install pre-commit hooks in every repo under the work root that configures them.
+# A repo with .pre-commit-config.yaml but no installed hook silently skips its checks.
+setup_precommit_hooks() {
+    local work_root="${WORK_REPOS_ROOT:-$HOME/Repo/Work}"
+    local installed=0 missing=0 skipped=0
+
+    if ! command -v pre-commit >/dev/null 2>&1; then
+        print_warning "pre-commit not installed; skipping hook install (brew install pre-commit)"
+        return 0
+    fi
+
+    for repo in "$work_root"/*/; do
+        [ -f "$repo/.pre-commit-config.yaml" ] || continue
+        [ -d "$repo/.git" ] || continue
+        local hook="$repo/.git/hooks/pre-commit"
+        if [ -f "$hook" ] && grep -q 'pre-commit' "$hook" 2>/dev/null; then
+            skipped=$((skipped + 1))
+            continue
+        fi
+        if ( cd "$repo" && pre-commit install >/dev/null 2>&1 ); then
+            print_status "pre-commit hook installed: $(basename "$repo")"
+            installed=$((installed + 1))
+        else
+            print_warning "pre-commit install failed: $(basename "$repo")"
+            missing=$((missing + 1))
+        fi
+    done
+
+    print_status "pre-commit hooks: installed=$installed already=$skipped failed=$missing"
+}
+
 # Setup editor rules (symlinks)
 setup_rules() {
     echo -e "${BLUE}📋 Setting up editor rules from system/rules.md...${NC}"
@@ -375,6 +441,8 @@ setup_rules() {
         print_warning "Missing $HERMES_CONTRACT or $HOME/.hermes; skipping Hermes contract link"
     fi
 
+    setup_ttsr_rules
+
     echo ""
     print_status "Editor rules setup complete!"
     echo ""
@@ -389,12 +457,14 @@ setup_rules() {
     echo "  ✅ Home: ~/AGENTS.md"
     echo "  ✅ OMP: ~/.omp/agent/AGENTS.md"
     echo "  ✅ OMP sticky: ~/.omp/agent/RULES.md <- system/sticky_rules.md"
+    echo "  ✅ OMP TTSR: ~/.omp/agent/rules/*.md, ~/.omp/profiles/work/agent/rules/*.md <- system/rules/"
     echo "  ✅ State template: ~/.local/state/templates/STATE-template.md <- system/templates/STATE.md"
     echo "  ✅ Hermes: ~/.hermes/SOUL.md <- system/hermes.md"
     echo ""
     echo -e "${BLUE}🔄 To update rules:${NC}"
     echo "  Edit: $RULES (live immediately; editors symlink it)"
     echo "  OMP sticky: $STICKY_RULES"
+    echo "  OMP TTSR: $REPO_ROOT/system/rules/"
     echo "  Private overlay: $LOCAL_RULES (separate file, read in addition; no re-link needed)"
 }
 
@@ -942,6 +1012,8 @@ case "${1:-all}" in
         update_submodules
         echo ""
         setup_rules
+        echo ""
+        setup_precommit_hooks
         ;;
     "skills"|"update")
         update_submodules
@@ -952,6 +1024,8 @@ case "${1:-all}" in
         update_submodules
         echo ""
         setup_rules
+        echo ""
+        setup_precommit_hooks
         echo ""
         setup_skills
         ;;
