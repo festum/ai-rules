@@ -74,7 +74,7 @@ Every round: STATE.md header `status: pr-loop`; `## Status` keeps PR URL and unr
   - Check existing `todo` and `plan`; skip finished items; build numbered list + Truth Table: file/line, author, ask, related code.
   - Cross-check Jira and PRD: PRD contradicts `todo` -> mark `PRD-stale`; outside Jira scope -> mark `deferred`, not in this PR.
 - Judge: classify each thread in-agent as accept / partial / reject / ask (product or design questions → ask; don't guess). Only when diff > 400 lines, or change touches security, payments, or external input parsing → additionally multi-lens review (Claude built-in `/code-review`, or read-only omp: `omp -p --tools=read,grep,glob --advisor --max-time=15m "<review prompt>"`; follow `omp` skill for preflight and liveness). Lenses **in parallel** (findings only; publish nothing). Never omp implementation mode for read-only review; it permits code writes.
-  - Fix over argue: apply reasonable suggestions; reject only wrong or harmful ones; never silently ignore.
+  - Fix over argue: apply a suggestion that holds against the code, the spec, or a runnable check; reject the rest with that evidence; never silently ignore.
 - Local fixes:
   - Fix with `edit`, reusing existing logic; conflict → merge base branch per `git-commit`, re-evaluate.
   - Tests for changed executable behavior; changed external integrations → raw-payload HTTP tests with representative real payload shapes. Prose-only fixes: no unrelated tests. Fix real CI failures (lint / types / tests / build) same round; never weaken tests to go green.
