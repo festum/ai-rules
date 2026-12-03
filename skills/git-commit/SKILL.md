@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: Single source for git rules — commit message format (Conventional Commits, no scope, ≤18 words), syncing the base branch, the human push gate, PR merge authority, squash-on-push, and safe stashing. Use whenever committing, merging the base branch, merging a PR, or pushing.
+description: Single source for git rules — commit message format (Conventional Commits, no scope, ≤18 words), syncing the base branch, the human push gate, PR merge authority, squash-on-push-when-PR-open, and safe stashing. Use whenever committing, merging the base branch, merging a PR, or pushing.
 user-invocable: true
 ---
 
@@ -72,21 +72,23 @@ Push is a different gate and reads the control signal, never the tool flags:
 - `unattended-auto`: push is authorized — the agent holding push authority pushes after verify, with no human "push".
 - `interactive` / `human`: pushing waits for the explicit human "push".
 - Cross-check the STATE.md header `control:`; it must match. Disagreement, or no positive `unattended-auto` evidence → treat as `interactive` (conservative).
-- Every push, in order: `git fetch origin`, merge repo default branch (§2), rerun checks the merge invalidated, squash all not-yet-pushed work into one commit (§4), confirm `git rev-list --count @{upstream}..HEAD` = 1, push. Never push a branch behind its default branch.
+- Every push, in order: `git fetch origin`, merge repo default branch (§2), rerun checks the merge invalidated, collapse not-yet-pushed work into one commit when a PR is open (§4), confirm `git rev-list --count @{upstream}..HEAD` = 1 in that case, push. Never push a branch behind its default branch.
 - Merge authority (§5) stays with the controller (Hermes, or the human when Hermes is absent). `unattended-auto` authorizes it after review; executors never merge.
 
-## 4. Squash on push
+## 4. Squash on push when a PR is open
 
-Every push, the first one included: all work not yet on the remote lands as exactly one commit (message per §1). Commits the remote already has are never touched.
+No PR on the branch yet: push the commits as they are. Nothing to collapse, and the first push is what creates the branch on the remote.
 
-1. Boundary: `git rev-parse @{upstream}`; before the first push, `git merge-base HEAD origin/<default>` (§2 has already merged the base).
+PR already open on the branch: every following push collapses the work the remote does not have yet into exactly one commit on top of the branch (message per §1).
+
+1. Boundary: `git rev-parse @{upstream}`. Everything above it is unpushed; commits the remote already has are never touched.
 2. Collapse: stage the task files by explicit path, `git reset --soft <boundary>`, `git commit` once. This rewrites local commits only, and any uncommitted change joins the same commit.
 3. Readiness: `git rev-list --count @{upstream}..HEAD` returns 1 immediately before `git push`.
 4. Push with no force flag. Squashing unpushed commits needs none, so it never collides with a force-push ban.
 
-A `wip:` commit is unpushed work like any other: the `reset --soft` collapse folds it into the single final commit, so no `wip:` subject ever reaches the remote.
+A `wip:` commit pushed before the PR opens stays. Once the PR is open, later `wip:` work folds into the single commit of the next push.
 
-PR open on the branch: the same sequence on every follow-up push. Review fixes and anything else not yet pushed collapse into one commit that lands on top of the branch; that is an ordinary push. Never amend, squash, rebase, or force-push a commit the PR already shows, and never read "squash" as authorization for it.
+Never amend, squash, rebase, or force-push a commit the PR already shows. "Squash" here means collapsing unpushed work above `@{upstream}`, never rewriting pushed history.
 
 ## 5. Merging a PR
 
