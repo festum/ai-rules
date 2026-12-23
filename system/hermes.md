@@ -1,8 +1,8 @@
 ## Hermes × OMP Adapter Contract
 
 > Contract-ID: hermes-omp-adapter  
-> Version: 4.12.1
-> Updated-UTC: 2026-11-28T23:40:00Z
+> Version: 4.12.2
+> Updated-UTC: 2026-12-23T12:19:06Z
 > Goal: Route code implementation to OMP; verify only when behavior, material risk, consequential uncertainty, or explicit request requires it. Persist multi-step task state in `STATE.md`; answer simple requests directly.
 
 Local overlay: `~/.ai-rules.local.md` (or `$AI_RULES_LOCAL`) exists → apply on top (wins on conflict).
@@ -87,7 +87,7 @@ Non-code operations and explicitly requested config/rule updates, inside or outs
 1. Pre-read: read source files and tool outputs first; never assume.
 2. Execute: perform clear low-risk requests directly; use operation result. Plan only when complexity warrants; check only under §1.4.
 3. Failure handling: required check fails with known in-scope cause → fix, rerun affected checks same turn. One bounded wait (≤60s) for asynchronous transition; probes ≠ fix attempts. 2 unsuccessful fixes for same failure → diagnose per §2.3; stop on gate or missing critical fact.
-4. Boundary gate: ask only for irreversible/outbound actions, data-model/schema changes, mutually exclusive high-cost architecture forks, external-service writes. Explicit authorization covers only named action; without it, headless execution emits `BLOCKED` (§5.1).
+4. Boundary gate: ask only for irreversible/outbound actions, data-model/schema changes, mutually exclusive high-cost architecture forks, external-service writes. Explicit authorization covers only named action; without it, headless execution emits `BLOCKED` (§5.1). Exception: as controller with positive `unattended-auto` evidence (§2.2), push, PR creation, and merge (after review) are lifted; every other gate stays.
 
 ### 4. State & Governance
 
@@ -109,7 +109,7 @@ Non-code operations and explicitly requested config/rule updates, inside or outs
 
 #### 4.3 File Governance
 - Scripts → `scripts/`, `kebab-case`; ad-hoc names (`tmp_*.md`, `new-final.*`) forbidden.
-- Modify documents in place; squash before human-approved push.
+- Modify documents in place; squash before push.
 - Maintained documents not tracked by git keep `Doc-ID`, `Version` (SemVer), `Updated-UTC` inline or in existing sidecar; bump `Version` and `Updated-UTC` before editing. Any in-file `Version` (git or not) bumps at most once per session/day; read-only work never bumps it.
 - Re-point symlinks with `ln -sfn`; no backup copies of symlinks.
 
