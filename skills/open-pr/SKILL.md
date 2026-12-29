@@ -12,7 +12,7 @@ Package work into a pull request that's easy to review and merge.
 
 ### 1. Prepare the Branch
 
-Sync the base branch, commit, and squash per `git-commit` (merge, not rebase; push gate: `git-commit` §3).
+Sync the base branch, commit, and squash per `git-commit` (merge, not rebase; controller commit/push rules: `git-commit` §3).
 
 ```bash
 # Check what will be in the PR
@@ -95,3 +95,5 @@ Personal convention: use the `gh` CLI exclusively for all PR interactions (creat
 ## CI Notes (personal)
 
 - A failing approval-gate job (change-record or sign-off check) means the PR has no approval yet, or its approval field is still empty — do not treat it as a CI failure.
+- Read a finished job's log before the whole run completes: `gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<job-id>/logs | sed 's/\x1b\[[0-9;]*m//g'` (job id is the trailing number of the URL in `gh pr checks`). Plain `gh api` refuses the log for terminal escapes; `gh run view --log` waits for the whole run.
+- Later commits that change what the PR description lists (asset list, targets, env vars) go with a `gh pr edit <n> --body ...` in the same push so the description never contradicts the diff.

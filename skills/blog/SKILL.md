@@ -1,6 +1,6 @@
 ---
 name: blog
-description: Turn a work session into a publishable markdown article with one topic and angle. Asks about unclear direction, audience, and naming; runs fact-check and the matching humanizer. Never publishes.
+description: Turn a work session into a publishable markdown article with one topic and angle. Asks about unclear direction, audience, and naming; runs fact-check, the matching humanizer, and the ai-detect human-rate gate. Never publishes.
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Bash, AskUserQuestion, WebSearch, WebFetch
 ---
@@ -65,7 +65,7 @@ Before drafting, strip or generalize, unless the user allowed it: secrets and to
 
 ### 5. Draft
 
-Write in the `voice` skill's Articles register:
+Choose the matching pattern in `references/article-patterns.md` (news-hook analysis or walkthrough, field notes or explainer, or evidence essay) from the material and angle. If a concrete scaffold helps, pick the closest template in `references/article-templates.md` and adapt it; drop sections the source cannot support. Then write in the `voice` skill's Articles register:
 - Title states the thesis. The opening paragraph gives the problem and why a reader should care; no throat-clearing.
 - Structure follows the chosen arc; headings only where they help navigation.
 - Show the turning points with concrete detail from the notes: the error, the number, the decision. Commands and code are minimal, runnable, and stripped of private values.
@@ -91,9 +91,10 @@ Tags: 3-6, lowercase kebab-case, specific before general (`git-worktree` before 
 
 1. `fact-check` on the draft for outside-world claims. Session-internal claims are checked against the notes and their source lines, not the web. If search is unavailable, outside-world claims that cannot be checked come out of the draft, and the delivery line says so.
 2. The matching humanizer: `humanizer-zh` for Chinese, `humanizer` for English; other languages skip this step.
-3. `fact-check`'s claim diff, then a final check that no confidential detail beyond the allowed names remains.
+3. For English prose over about 150 words, run `ai-detect --json --file <draft>` after the humanizer pass and read `assessment.breakdown.human`, the share of words in sentences reading as human. It must be 80 or above before delivery. Do not treat `assessment.ai_pct` as a probability or inverse human rate. Rewrite the flagged sentences and patterns (formal verbs, formal transitions, vague abstractions, AI slop, flaggy adverbs), then rerun the humanizer and detector after every rewrite. Skip non-English text and license notices. Do not deliver below 80; keep looping rewrite, humanizer, and detector until it passes. If two rounds produce no improvement, switch rewrite strategy; if the score still cannot reach 80 after another attempt, stop and report the measured score as blocked instead of looping indefinitely.
+4. `fact-check`'s claim diff after the last humanizer and detector rewrite, then a final check that no confidential detail beyond the allowed names remains.
 
-A revision the user asks for after delivery reruns this step: `fact-check` on new or changed claims, the humanizer, the claim diff.
+A revision the user asks for after delivery reruns this step: `fact-check` on new or changed claims, the humanizer, the `ai-detect` gate, the claim diff.
 
 ### 7. Deliver
 

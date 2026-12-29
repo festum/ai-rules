@@ -140,7 +140,7 @@ When it finishes, come back and run: /delegate
 - Inspect executor changes and concrete check evidence. Continue same session only for unresolved required work/checks; no verify loop just because first turn ended.
 - Gap rounds: executor runs against `v<N+1>` gap plan.
 - `agent -p` = Cursor CLI, not Claude's `agent` subagent tool.
-- omp liveness rules: `omp` skill. Executors never push, merge PRs, or open PRs. Push stays with controller (push gate: `git-commit` §3; Stage 5).
+- omp liveness rules: `omp` skill. Executors never push, merge PRs, or open PRs. Commit and push stay with controller, which decides them without asking (git-commit §3; Stage 5).
 - Session continuity: one omp session per task. Before hand-off read `STATE.md ## Sessions`; task already has session → resume it (`omp -p -r <id> …`), no fresh session (see `omp` skill).
 - Add `<TICKET>` to come-back command only when it will run from different session or directory.
 - Then three lines Done / Not done / Next.
@@ -161,9 +161,9 @@ When it finishes, come back and run: /delegate
 
 ### Stage 5 — Deliver
 
-1. Push follows gate in `git-commit` §3. `unattended-auto` → straight to step 2 after verify. Otherwise report (Done / Not done / Next), wait for human "push", which also covers opening PR. Before gate opens: no push; commits follow `git-commit` mode rule.
-2. Push gate open → follow `git-commit` (merge base, review what changed, rerun invalidated required checks, squash into one commit). `git-commit` §5 allows PR-free direct merge → merge and push per that section, clean up, stop; otherwise push, open PR with `open-pr`.
-3. Wait for real checks; failures → Stage 6. Green → auto-deploy to Dev via repo's existing deploy workflow (repo's own pipeline, covered by push authorization), report result.
+1. After verify, controller commits and pushes per `git-commit` §3 without asking the human. Opening a PR follows the gate: `unattended-auto` → continue; otherwise report (Done / Not done / Next) and wait for human go-ahead. Push ownership stays with the controller even when the host gate blocks a push in a background-notification turn: do not delegate push to the executor or ask the human to push; push first on the next user turn.
+2. Commit/push and PR step → follow `git-commit` (merge base, review what changed, rerun invalidated required checks, squash into one commit). `git-commit` §5 allows PR-free direct merge → merge and push per that section, clean up, stop; otherwise push, open PR with `open-pr`.
+3. Wait for real checks; triage failures per `references/ci-failure-triage.md` → Stage 6. Green → auto-deploy to Dev via repo's existing deploy workflow (repo's own pipeline, covered by controller push authority), report result. Local CI-equivalent commands never substitute for the real OS/cross/CodeQL matrix.
 
 ### Stage 6 — PR loop
 
@@ -172,7 +172,7 @@ Follow `ship` §4 for collecting threads, judging comments (accept / partial / r
 1. Collect unreplied threads and failing real checks. Product/design questions (`ask`) → user.
 2. Every accepted item and real CI failure → gap in `STATE.md` `## Verification` → write `v<N+1>` → Stage 2 review → Stage 3 hand-off with `v<N+1>` as executor's plan.
 3. Next run, after executor: Stage 4 verify. Then draft numbered replies (`# | Thread | Decision | Change | Draft reply`), wait for human to approve replies (push follows `git-commit` §3; replies never auto-post, `unattended-auto` included).
-4. Push gate open → `git-commit` → push → wait for real checks → reply once per thread via `gh` → auto-deploy to Dev → back to step 1.
+4. Controller commit/push per `git-commit` §3 → wait for real checks → reply once per thread via `gh` → auto-deploy to Dev → back to step 1.
 5. Never auto-resolve threads; PR hygiene per `ship` §4 (no approvals, no gate-nudging comments, no description edits). Stop when no unreplied threads remain and `reviewDecision` = `APPROVED`. Pause on design forks. Two unsuccessful fix rounds for same failure → new plan with different approach (`rules.md` §6); pause only when every remaining path needs external input or 3 approaches failed.
 
 ## Related skills (if installed)

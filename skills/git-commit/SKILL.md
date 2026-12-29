@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: Single source for git rules — commit message format (Conventional Commits, no scope, ≤18 words), syncing the base branch, the human push gate, PR merge authority, squash-on-push-when-PR-open, and safe stashing. Use whenever committing, merging the base branch, merging a PR, or pushing.
+description: Use for git commits, merges, PRs, release tags, and pushes.
 user-invocable: true
 ---
 
@@ -20,6 +20,7 @@ Other skills (`ship`, `open-pr`, `delegate`) defer to this skill for every commi
 - Subject ≤18 words, imperative mood ("add", not "added"), lowercase after the type, no trailing period.
 - Never add a `Co-Authored-By` trailer.
 - Stage by explicit path only files the task changed; never `git add -A`, `git add .`, or `commit -a`. Agent artifacts (handoff, notes, plan, summary, report, scratch files) are never created inside a repo or worktree, so never staged; stray untracked files stay unstaged and get reported.
+- A touched file may already carry uncommitted work from before the task. Read `git diff <file>` before staging it: if unrelated hunks are mixed in, either stage only the task's hunks (`git diff` filtered to them, then `git apply --cached`) or commit the whole file and name the bundled change in the body and in the reply, calling out that it is now recorded rather than pending. Never silently absorb it, and never discard it.
 - Body only when needed; explain **why**, not what (the diff shows what).
 - Breaking change: `feat!: change auth token format` plus a `BREAKING CHANGE:` footer with migration steps.
 
@@ -59,20 +60,21 @@ Each time: `git fetch origin`, then **merge** the base branch — repo default b
 - Fetch or merge fails (offline, auth, divergence): say so, mark answers `UNVERIFIED: freshness`, and stop before writing. Never stash, reset, or force past it.
 - A stale base is the usual cause of a check that goes green locally and red after merge, so merging early is cheaper than debugging it later.
 
-## 3. Push gate
+## 3. Commit and push authority
 
-Commits need no gate: commit in-scope work when it is ready, after the §8 self-review. "push" means commit then push. Push is the gate.
+Commits need no gate: commit in-scope work when it is ready, after the §8 self-review. "push" means commit then push. Hermes/controller commits and pushes at its own discretion after verification and required checks, without asking the human. Executors never push.
 
 A `wip:` checkpoint needs no §8 review; its final replacement does.
 
 Checkpoints exist so unverified work is never lost. They stay local and are never pushed. Verification passing retires one: `git reset --soft <sha before the wip commit>`, then the final commit per §1. Verification failing keeps the `wip:` commit as the resume point. A session that ends with `wip:` commits still present reports them, never pushes them.
 
-Push is a different gate and reads the control signal, never the tool flags:
-- Read `HERMES_CONTROL` (unset = `interactive`). `--auto-approve` / `--approval-mode=yolo` never authorize a push.
-- `unattended-auto`: push is authorized — the agent holding push authority pushes after verify, with no human "push".
-- `interactive` / `human`: pushing waits for the explicit human "push".
-- Cross-check the STATE.md header `control:`; it must match. Disagreement, or no positive `unattended-auto` evidence → treat as `interactive` (conservative).
+Push rules:
+- Controller commits and pushes itself; do not ask the human for a separate "push".
+- Non-controller agents keep the push gate: explicit human instruction unless `HERMES_CONTROL=unattended-auto`. `--auto-approve` / `--approval-mode=yolo` never authorize a push.
+- `HERMES_CONTROL` governs controller PR creation and merge: `unattended-auto` permits them after review; `interactive` / `human` wait for explicit human go-ahead. Cross-check the STATE.md header `control:`; disagreement or no positive `unattended-auto` evidence → treat as `interactive`.
 - Every push, in order: `git fetch origin`, merge repo default branch (§2), rerun checks the merge invalidated, collapse not-yet-pushed work into one commit when a PR is open (§4), confirm `git rev-list --count @{upstream}..HEAD` = 1 in that case, push. Never push a branch behind its default branch.
+- `git push` over https fails with a credential-helper path error (`…/gh: No such file or directory`, `Invalid username or token`) → check `gh auth status` for the configured protocol; it reports `ssh` → push over SSH explicitly: `git push ssh://git@github.com/<owner>/<repo>.git HEAD:refs/heads/<branch>`, then `git fetch origin` and `git branch --set-upstream-to=origin/<branch>` so later pushes and freshness checks use the tracking ref. No remote-URL rewrite needed.
+- If the host marks the turn as background-notification-originated, its outbound gate may block `git push` despite controller authority: do not retry or bypass; report the verified state and push first on the next user turn without asking the human. Pushing inside the user-present turn that launched a background job avoids this (see `omp`).
 - Merge authority (§5) stays with the controller (Hermes, or the human when Hermes is absent). `unattended-auto` authorizes it after review; executors never merge.
 
 ## 4. Squash on push when a PR is open
@@ -102,7 +104,20 @@ Merge authority belongs to Hermes only (the human when Hermes is absent). Execut
 - Preconditions before arming: real CI checks green (approval-gate jobs are exempt, they stay red until a human signs off), no unresolved review threads, `reviewDecision` = `APPROVED`.
 - Stop and report instead of arming when: auto-merge is disabled on the repo, or branch protection requires more approvals than this session can give. Never work around either; report `BLOCKED:` instead.
 - When the merge lands on GitHub, prefer **Squash and merge** so the PR lands as one commit with a message per §1. Use a merge commit only when the human explicitly asks.
-- Cleanup rides with the merge, never a question: once a branch this task worked on is merged into default branch (local merge, direct push, or PR merged on GitHub, seen at merge or next freshness sync), delete in same pass its local branch, remote branch, and clean worktree (`git branch -d <b>`, `git push origin --delete <b>`, `git worktree remove <path> && git worktree prune`). Keep worktree in use by running session until it ends, dirty or unmerged work. Remote branches of other people or tasks: deletion needs explicit authorization.
+- Cleanup rides with the merge, never a question: once a branch this task worked on is merged into default branch (local merge, direct push, or PR merged on GitHub, seen at merge or next freshness sync), delete in same pass its local branch, remote branch, and clean worktree (`git branch -d <b>`, `git push origin --delete <b>`, `git worktree remove <path> && git worktree prune`). Keep worktree in use by running session until it ends, dirty or unmerged work. Remote branches of other people or tasks: deletion needs explicit authorization. A squash-merged PR lands as a brand-new commit, so the local branch is never an ancestor of main and `git branch -d` refuses with "not fully merged": delete it with `git branch -D` once the PR shows MERGED (own-work evidence), and `git ls-remote origin` before `--delete` — GitHub usually already removed the remote branch.
+
+## 5.1 Release tags
+
+- "Tag vX.Y.Z" authorizes creating and pushing that tag only: do not bump a manifest version, make an extra commit, push the branch, or open a PR for it. If a version-bump edit was already started, stop it and restore it before tagging.
+- Read the release workflow before tagging. Check whether publishing is gated on a tag (`on.push.tags` and the publish job's `if: startsWith(github.ref, 'refs/tags/v')`); `workflow_dispatch` can run every build job while silently skipping publish.
+- Check the tag against the package manifest version (for Cargo: `Cargo.toml` and `Cargo.lock`). If they mismatch, still tag the current HEAD when the instruction is tag-only, and report that the workflow's version-verification step will fail; never invent a version commit to make the pipeline green.
+- When the user approves fixing that mismatch, stamp the manifest version from the tag inside CI rather than committing a bump: run the stamp before building in every build job and again before the publish job's version check (for Cargo, update the `[package]` version in `Cargo.toml` and the package entry in `Cargo.lock` in the checkout, uncommitted). Then publishing takes only a tag push.
+- Do not auto-tag every default-branch commit unless the user explicitly chooses that policy; when they do, create the tag and release in the same workflow because a tag pushed with `GITHUB_TOKEN` does not trigger another workflow run.
+- Tag the commit actually on the default branch, not a stale feature branch. Create annotated tags with the existing repository convention (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`) and push only that ref. With `tag.gpgSign=true` the tag is SSH-signed automatically; `git verify-tag` printing `No principal matched` / `sig_find_principals: ... No such file` only means `gpg.ssh.allowedSignersFile` is unset — confirm the signature with `git cat-file -p vX.Y.Z` (expect a `BEGIN SSH SIGNATURE` block) instead of treating it as a failure.
+- Push the tag over SSH whenever https push hits the credential-helper failure (§3): `git push ssh://git@github.com/<owner>/<repo>.git refs/tags/vX.Y.Z`.
+- Tag push triggers the publish workflow: confirm with `gh run list --workflow Release --limit 2`, poll `gh run view <run-id>` until the publish job is green, then `gh release view vX.Y.Z --json assets --jq '.assets[].name'` to confirm the full asset set plus `SHA256SUMS`. macOS jobs on private repos sit queued for minutes before a runner picks them up (an in-progress job with a runner assigned is normal) — wait for it rather than reporting the release early.
+- If production work is already merged, verify the tag commit with `git merge-base --is-ancestor <tag-commit> origin/main` and report the mismatch rather than moving an existing tag.
+- Release asset names follow the standard convention, not a literal example: `<name>-<version>-<exe-suffix>` with OS and arch tokens (`linux-x86_64`, `linux-aarch64`, `linux-armv7`, `macos-x86_64`, `macos-aarch64`, `windows-x86_64.exe` — docker-compose style). Keep the OS token even if the user's example omits it: `aarch64`/`x86_64` alone collide across Linux and macOS; when the user suggests names, implement the conventional form instead of copying the example. Drop the `.tar.gz` wrapper when it holds one binary and still publish `SHA256SUMS`; full-triple archives (Rust style) are the heavier alternative.
 
 ## 6. Setting work aside
 

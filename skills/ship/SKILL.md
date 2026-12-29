@@ -43,13 +43,13 @@ Read Jira ticket (via MCP); combine with Codebase/PRD/PR comment context to comp
 - Stage end: update STATE.md `## Status` and `## Verification` (one line each), append one line to `log.md`.
 
 ### 3. Push and PR creation (or direct merge)
-- Push follows gate in `git-commit` §3. `unattended-auto` → continue after verify. Otherwise hand results to human (Done / Not done / Next), wait for "push", which also covers creating PR. Commits before that follow `git-commit` mode rule (`wip:` checkpoints allowed in auto mode).
-- Push authorized → per `git-commit`: merge base branch, resolve conflicts in favor of this branch, review base changes for reusable code and spec changes; rerun only checks invalidated by merge; squash unpushed work into one commit.
+- After verify, Hermes/controller commits and pushes per `git-commit` §3 without asking the human. Opening a PR follows the gate: `unattended-auto` → continue; otherwise report (Done / Not done / Next) and wait for human go-ahead. `wip:` checkpoints follow `git-commit` mode rule.
+- Push step → per `git-commit`: merge base branch, resolve conflicts in favor of this branch, review base changes for reusable code and spec changes; rerun only checks invalidated by merge; squash unpushed work into one commit.
 - `git-commit` §5 allows PR-free direct merge → merge per that section, skip PR and step 4. Otherwise create PR via `open-pr`: title, reviewers, linked issues compliant, template used; description = minimal English summary only, no AI markers.
 - PR exists → URL into STATE.md `## Sessions`, update `## Status`.
 
 ### 4. Review, CI and Dev deploy loop
-Loop: state -> collect unresolved threads -> judge -> fix locally -> lint/tests -> draft replies -> human approval of replies -> commit/push -> wait CI -> reply per thread -> deploy Dev -> repeat.
+Loop: state -> collect unresolved threads -> judge -> fix locally -> lint/tests -> commit/push -> wait CI -> draft replies -> human approval of replies -> reply per thread -> deploy Dev -> repeat.
 Stop conditions (both hold): no unresolved threads (including new reviewer replies on answered threads) and `reviewDecision` = `APPROVED`. Design disagreement → pause, ask human. Two unsuccessful fix rounds for same failure → backtrack, switch approach (`rules.md` §6); ask human only when every remaining path needs external input or 3 approaches failed.
 Every round: STATE.md header `status: pr-loop`; `## Status` keeps PR URL and unresolved thread count; pause points (waiting on human approval, etc.) write Done / Not done / Next under `## Status`.
 
@@ -83,12 +83,12 @@ Every round: STATE.md header `status: pr-loop`; `## Status` keeps PR URL and unr
   1. Rescan unresolved threads with `gh`; confirm every expected fix handled, nothing missed.
   2. Numbered table `# | Thread | Decision | Local change | Draft reply` + this round's CI/conflict fix summary.
   3. Pausing for human → state in three lines: Done / Not done / Next.
-  4. Before human approves drafted replies: no PR comment or reply, ever. Commit and push follow push gate (`git-commit` §3); replies never do.
-- After push gate opens:
+  4. Before human approves drafted replies: no PR comment or reply, ever. Controller commit and push follow `git-commit` §3; replies never do.
+- Commit and push:
   1. Per `git-commit`, commit (stage only this round's changes), push.
   2. Wait only for real CI checks (poll `statusCheckRollup` or named check). Never `gh pr checks --watch`: hangs on approval-gate jobs. Real check failure → back to local fix and re-ask.
   3. CI green, and only if human approved drafts → reply per thread via `gh` (inline reply / GraphQL `addPullRequestReviewThreadReply`).
-  4. Deploy to Dev via repo's existing workflow/script automatically (repo's own pipeline, covered by push authorization; ask only when workflow unknown), report result, return to loop start.
+  4. Deploy to Dev via repo's existing workflow/script automatically (repo's own pipeline, covered by controller push authority; ask only when workflow unknown), report result, return to loop start.
 - Reply rules:
   - Reply only with 100%-verified facts; pending items say "checking the producer repo"; never overpromise or declare done early.
   - One reply per thread covering every point; answered threads get no new comments, only edits to existing reply, unless reviewer replied again.

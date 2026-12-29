@@ -35,7 +35,9 @@ Override `--max-time` / models when specified. `--cwd` when needed.
 
 - Delegated implementation (not read-only one-shots), before dispatch: resolve key (ticket ID → current branch → aliases → STATE.md worktree match); read or create `${AGENT_STATE_DIR:-$HOME/.local/state/agents}/<key>/STATE.md` (fill `repos:`; ticketless task: create branch named after key); put state folder path into prompt.
 - One session per task, named after key. Before dispatch, read `## Sessions` for this task's session name and id. Id present → continue that session (`omp -p -r <id> …`), never fresh one. No id → run base command, record new session as `<name> (<id>) (<cwd>)` in `## Sessions`, `<name>` = task key. Reset to new session only deliberately, reason in `log.md`; `-r <id>` fails (session gone) → start fresh, record new session.
+- Resuming a task whose branch exists only on `origin/<branch>` with no local checkout or STATE.md: `git worktree add <path> -b <branch> origin/<branch>` (tracking the remote) instead of switching the main checkout; create STATE.md from the template and record the branch state in `## Findings` (commits ahead of main, which milestone checklists are ticked, remaining items) so the dispatch brief carries ground truth. Check for an existing PR and remote branches before assuming the next milestone is unstarted; branch commits may already hold later-milestone work.
 - After progress: update session/task status when changed; record only checks actually run in `## Verification` (`<UTC> <command or check> → CLEAN|ISSUES: …`). Never invent verify round for bookkeeping. Read-only one-shots: no state folder or task branch.
+- Controller-side STATE.md edits after the executor has run: re-read the target section before inserting — OMP rewrites `## Status` / `## Verification` lines, so anchoring a patch on a sentence it wrote silently drops the insert. Write real newlines (python or `write_file`), never `printf '…\n'`, which can land a literal `\n` in the file, then grep the new line back.
 
 ## Liveness & failure detection
 
@@ -48,6 +50,11 @@ Override `--max-time` / models when specified. `--cwd` when needed.
 - `BLOCKED` report also written into STATE.md `## Gates`: reason + authorization needed. Stdout lost when session ends.
 - Stream watchdog: `providers.streamFirstEventTimeoutSeconds` / `providers.streamIdleTimeoutSeconds` (config, seconds; target 120s) bound first-event and inter-event silence so wedged stream exits non-zero; env `PI_STREAM_FIRST_EVENT_TIMEOUT_MS` / `PI_STREAM_IDLE_TIMEOUT_MS` (ms, `0` disables) override per run.
 - Debug hang: `PI_DEBUG_STARTUP=1` (stderr `[startup] <phase>` markers survive hard hang), `PI_TIMING=1`.
+- Long briefs: put the full brief in `<state>/brief.md` (scope, locked decisions, non-goals, reference repo + commit, required checks) and pass its path in the prompt; resume turns point at the same file instead of resending.
+- `--plan-yolo` can spend the whole first `--max-time` reading the reference repo and exit 1 with `Deadline exceeded` before touching any file. Session file exists → continue `omp -p -r <id> …` from the brief; timeout at deadline is not dispatch failure and needs no fresh session.
+- Deadline-killed long implementation leaves partial work in the tree with no commit: exit 0 or 1 both occur, the JSON stream ends mid-tool-call, and the last assistant text is an unfinished sentence. Exit status proves only that the process ended. After every omp run, before reporting, run `git log --oneline origin/<branch>..HEAD` + `git status --short` in the worktree: untracked/staged files with no new commit mean the deadline cut it. Never re-dispatch the task from scratch; resume `-r <id>` with the controller-observed state spelled out (which checks pass/fail with numbers, which files are uncommitted, what the last action was) and make a checkpoint commit the first step so progress cannot vanish again. Also tell omp to commit logical checkpoints as it goes on multi-hour work.
+- **Two deadline expiries with zero file changes = the round is research-bound; stop re-briefing and do the pivotal lookup yourself.** When `-r` rounds end `Deadline exceeded` and `git status` shows nothing new, the session is burning its budget on one library question. Resolve it directly with cheap controller probes (e.g. a scratch crate + `cargo tree`, `cargo info`, reading registry source, a `--help`/API grep), then resume the same session with those verified facts and the file-level plan in the prompt. A research-starved session resumes fast once the decision is made for it; re-sending the same generic request only burns another deadline.
+- `--mode=json` includes thinking deltas: a 9-minute planning round can write tens of MB. Redirect to a file and extract event types / last events with Python; never cat or `read_file` the whole stream.
 
 ## Background dispatch & completion
 
@@ -69,6 +76,8 @@ omp -p --auto-approve --approval-mode=yolo --advisor --max-time=1h \
 - Harden so wedge self-fails non-zero: `--max-time` + `PI_STREAM_FIRST_EVENT_TIMEOUT_MS` / `PI_STREAM_IDLE_TIMEOUT_MS` (`0` disables).
 
 **Durable job record (survive host restart):** pick durable run dir (`RUN=$(mktemp -d)`); before dispatch write `$RUN/meta.json` (`pid`, `cmd`, `started-at`, run dir, session dir); durable, not in-memory.
+
+- A host-spawned background child returns its own process-session id (`proc_…`): keep it in `meta.json` alongside `pid`/`cmd`/`started-at`/stdout/stderr paths and in STATE.md `## Sessions`. The host `process_manage wait` clamps at 180s; when verification and push belong to the current user-present turn, repeat `wait` on the same process until it returns `exited`, then verify and push in that turn (do not end the turn after only a timeout while the child is still running). If a turn is already started by the completion notification, the host outbound gate blocks `git push` even under controller push authority — report the verified state and push first on the next user turn without asking the human; never retry the blocked command in that turn. See `git-commit` §3.
 
 - After restart: `pid` alive → re-attach (tail log / reopen session). `pid` dead + result → done. `pid` dead + no result → session file exists: resume `omp -p -r <id>` with remaining work; none: re-dispatch. Fails again → recover per `rules.md` §6; `BLOCKED: omp no result` only when §6 leaves no path.
 - Durable evidence = OMP's own session file (`~/.omp/agent/sessions/<slugified-cwd>/*.jsonl`) + exit status. No invented marker file.
@@ -103,6 +112,9 @@ Two model switches, don't confuse. `--plan-yolo`: forces read-only plan mode at 
 | `continue …` / `resume <id> …` | Single follow-up |
 
 ### Default flow
+
+- **Implement the mechanism the user named, at the narrowest scope.** Do not substitute a richer self-chosen design for the requested one (e.g. a new card-URL field instead of the requested `allowed_hosts` config); if a first pass landed such a substitute, amend/squash that commit so only the requested change remains, then `git grep <removed-symbol> HEAD` to prove no residue.
+- **Leave `--max-time` headroom over compile/test time.** A budget cut during `just pre-commit` cancels holding jobs and leaves edits uncommitted; Rust pre-commit with cold coverage tooling can exceed four minutes even on a follow-up. On timeout resume with `omp -p -r <id>` and a larger max-time, not a fresh session. When the truncated `--mode=json` output lost the session id, read it from the newest `~/.omp/agent/sessions/<slugified-cwd>/*.jsonl` filename. In the resume prompt say which checks already exited 0 (evidence is in the session transcript) and forbid rerunning them — the leftover is often only the commit, and a short budget finishes it.
 
 ```
 Turn 0: omp -p [--plan-yolo] --advisor … "TASK"

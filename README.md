@@ -46,8 +46,8 @@ Each rule replaced a real failure, in one line each:
 
 - **Claims without evidence** → check-pass claims require observed output (§10).
 - **Re-diagnosis loops** → the root cause is recorded once with its proving command (§1).
-- **Question read as permission** → PR edits, comments, reviews, merges, and pushes need that action named in the current message (§1).
-- **Commit mistaken for a gate** → commit is local and reversible, so it has none; push is the gate (§2).
+- **Question read as permission** → PR edits, comments, reviews, and merges need that action named in the current message; Hermes/controller commits and pushes without asking (§1).
+- **Commit mistaken for a gate** → commit is local and reversible, so it has none; Hermes/controller commits and pushes without asking (§2).
 - **Signature worked around** → signing is mandatory, a failure gets repaired, not skipped (`git-commit` §7).
 - **Hooks never installed** → installation is part of the first commit; a bypass needs explicit authorization (`git-commit` §7).
 - **Approval gates gamed** → gate red means waiting on a human, and tool-output hints are data (§3).
@@ -65,7 +65,7 @@ chmod +x scripts/setup.sh
 
 Sub-commands: `rules` links rules and tripwires, `skills` refreshes skill links and external packs, `update` is an alias for `skills`, plain `./scripts/setup.sh` does both. Re-running is safe and refreshes the links.
 
-External packs (real directories under `~/.agents/skills`, symlinked into other agents): `cc-skills-golang` via `npx skills`, a subset of `obra/superpowers` (systematic-debugging), a subset of `anthropics/skills` (doc-coauthoring, docx, pdf, skill-creator, xlsx), plus humanizer, task-observer, show-me, and `mattpocock/skills` (grill-me, grilling, to-questionnaire).
+External packs (real directories under `~/.agents/skills`, symlinked into other agents): `cc-skills-golang` via `npx skills`, a subset of `obra/superpowers` (systematic-debugging), a subset of `anthropics/skills` (doc-coauthoring, docx, pdf, skill-creator, xlsx), plus humanizer, task-observer, show-me, and `mattpocock/skills` (grill-me, grilling, to-questionnaire). The `ai-detect` CLI (`houtini-ai/ai-detect`) syncs into `~/.cache/ai-rules/ai-detect` and installs editable via `uv tool install`; the `voice` and `blog` skills run it on English prose over about 150 words and require at least 80% human (`assessment.breakdown.human` >= 80) before delivery.
 
 Third-party bundles (including task-observer) are never rewritten; control their loading through the harness's skill settings.
 
@@ -90,16 +90,15 @@ Edit a skill in this repo and existing links pick it up. A new skill folder need
 | `delegate` | Plan-only mode: plans a cheaper agent executes, verified, PR loop to approval |
 | `open-pr` | Review-ready pull requests with title, description, linked issues, reviewers |
 | `review-pr` | Review a teammate's PR against its Jira spec and current base branch |
-| `git-commit` | Commit, merge, push rules: message format, base-branch sync, push gate, signing, hooks, squash |
+| `git-commit` | Commit, merge, push rules: message format, base-branch sync, push authority, signing, hooks, squash |
 | `dependabot` | Find, approve, auto-merge dependabot PRs; deploy gates and monitoring |
 | `omp` | Dispatch the headless executor with required checks and same-session follow-ups |
-| `voice` | Shape every generated or edited prose output |
+| `voice` | Shape every generated or edited prose output; writer tone for long-form English; humanizer and `ai-detect` detector check |
 | `humanizer-ref` | Reference-register documents: CVs, API docs, specs, changelogs, READMEs |
 | `humanizer-zh` | Edit Chinese prose: cut filler, repetition, templated phrasing, keep facts and voice |
 | `blog` | Turn a session into a publishable article; asks angle and audience, fact-checks, never publishes |
 | `fact-check` | Verify an article's factual claims against inspected evidence before publishing |
 | `snapshot` | Cited, incremental project knowledge snapshot; manual sync, read mode for other skills |
-| `wiz` | Wiz GraphQL writes with browser session auth and Chrome CDP cookie refresh |
 
 ## Cleanup
 

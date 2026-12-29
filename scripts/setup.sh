@@ -62,6 +62,7 @@ Notes:
     - humanizer + task-observer sync from upstream repos into \`~/.agents/skills\` (not git submodules).
     - show-me syncs from humanlayer/skills (one skill out of a plugin monorepo, not the full pack).
     - grill-me + grilling + to-questionnaire sync from mattpocock/skills (grill-me only delegates to grilling).
+    - ai-detect CLI syncs from houtini-ai/ai-detect and installs editable via \`uv tool install\`.
 EOF
 }
 
@@ -106,11 +107,12 @@ ANTHROPICS_SPARSE_DIRS=(
     skills/claude-api/shared
 )
 
-# Single-skill upstream repos (SKILL.md at repo root). Not kept as ai-rules submodules.
+# Single-skill upstream repos. Not kept as ai-rules submodules.
 HUMANIZER_REPO="https://github.com/blader/humanizer.git"
 HUMANIZER_CACHE="$HOME/.cache/ai-rules/humanizer"
 TASK_OBSERVER_REPO="https://github.com/rebelytics/one-skill-to-rule-them-all.git"
 TASK_OBSERVER_CACHE="$HOME/.cache/ai-rules/task-observer"
+TASK_OBSERVER_SUBPATH="skills/task-observer"
 
 # One skill out of the humanlayer plugin monorepo (show-me).
 HUMANLAYER_REPO="https://github.com/humanlayer/skills.git"
@@ -126,6 +128,10 @@ MATTPOCOCK_SKILLS=(
     grilling
     to-questionnaire
 )
+
+# Local AI-text detector CLI used by the voice skill (not a skill pack).
+AI_DETECT_REPO="https://github.com/houtini-ai/ai-detect.git"
+AI_DETECT_CACHE="$HOME/.cache/ai-rules/ai-detect"
 
 # Check shared rules file exists
 if [ ! -f "$RULES" ]; then
@@ -815,6 +821,41 @@ EOF
     print_status "prompt-audit mirror up to date in ~/.agents/skills (all targets)"
 }
 
+# Clone or refresh a shallow upstream git cache.
+# Args: name repo_url cache_path
+sync_upstream_cache() {
+    local name="$1"
+    local repo="$2"
+    local cache="$3"
+
+    if ! command -v git >/dev/null 2>&1; then
+        print_warning "git not available; skipping $name"
+        return 1
+    fi
+
+    mkdir -p "$(dirname "$cache")"
+    if [ ! -d "$cache/.git" ]; then
+        if ! network_available; then
+            print_warning "Network unavailable and no $name cache; skipping"
+            return 1
+        fi
+        print_info "Cloning $name into cache..."
+        if ! git clone --depth 1 "$repo" "$cache"; then
+            print_warning "$name clone failed; continuing setup"
+            return 1
+        fi
+    elif network_available; then
+        print_info "Updating $name cache..."
+        if ! git -C "$cache" fetch --depth 1 origin HEAD \
+            || ! git -C "$cache" reset --hard FETCH_HEAD; then
+            print_warning "$name cache update failed; continuing with existing cache"
+        fi
+    else
+        print_warning "Network unavailable; re-syncing $name from existing cache"
+    fi
+    return 0
+}
+
 # Clone/update an upstream repo and copy one skill dir into ~/.agents/skills/<name>.
 # source_subpath is relative to the repo root ("." when SKILL.md sits at the root).
 # Extra rsync excludes can be passed after the subpath.
@@ -828,32 +869,7 @@ sync_single_skill_repo() {
     local excludes=("$@")
 
     echo -e "${BLUE}📥 Updating $skill...${NC}"
-
-    if ! command -v git >/dev/null 2>&1; then
-        print_warning "git not available; skipping $skill"
-        return 0
-    fi
-
-    mkdir -p "$(dirname "$cache")"
-    if [ ! -d "$cache/.git" ]; then
-        if ! network_available; then
-            print_warning "Network unavailable and no $skill cache; skipping"
-            return 0
-        fi
-        print_info "Cloning $skill into cache..."
-        if ! git clone --depth 1 "$repo" "$cache"; then
-            print_warning "$skill clone failed; continuing setup"
-            return 0
-        fi
-    elif network_available; then
-        print_info "Updating $skill cache..."
-        if ! git -C "$cache" fetch --depth 1 origin HEAD \
-            || ! git -C "$cache" reset --hard FETCH_HEAD; then
-            print_warning "$skill cache update failed; continuing with existing cache"
-        fi
-    else
-        print_warning "Network unavailable; re-syncing $skill from existing cache"
-    fi
+    sync_upstream_cache "$skill" "$repo" "$cache" || return 0
 
     local src="$cache/$subpath"
     if [ ! -f "$src/SKILL.md" ]; then
@@ -894,7 +910,7 @@ install_humanizer() {
 
 install_task_observer() {
     # Upstream marketing images are large and unused by the skill runtime.
-    sync_single_skill_repo "task-observer" "$TASK_OBSERVER_REPO" "$TASK_OBSERVER_CACHE" "." \
+    sync_single_skill_repo "task-observer" "$TASK_OBSERVER_REPO" "$TASK_OBSERVER_CACHE" "$TASK_OBSERVER_SUBPATH" \
         "*.png" "*.jpg" "*.jpeg" "*.webp"
 }
 
@@ -908,6 +924,22 @@ install_mattpocock_skills() {
     for skill in "${MATTPOCOCK_SKILLS[@]}"; do
         sync_single_skill_repo "$skill" "$MATTPOCOCK_REPO" "$MATTPOCOCK_CACHE" "skills/productivity/$skill"
     done
+}
+
+install_ai_detect_cli() {
+    echo -e "${BLUE}🔎 Updating ai-detect CLI...${NC}"
+    sync_upstream_cache "ai-detect" "$AI_DETECT_REPO" "$AI_DETECT_CACHE" || return 0
+
+    if ! command -v uv >/dev/null 2>&1; then
+        print_warning "uv not available; skipping ai-detect CLI install (https://docs.astral.sh/uv/)"
+        return 0
+    fi
+
+    if uv tool install -e "$AI_DETECT_CACHE"; then
+        print_status "ai-detect CLI up to date (uv tool)"
+    else
+        print_warning "ai-detect CLI install failed; continuing setup"
+    fi
 }
 
 # External/runtime packs that must not live in ai-rules/skills.
@@ -992,6 +1024,8 @@ setup_skills() {
 
     echo ""
     install_external_skills
+    echo ""
+    install_ai_detect_cli
 
     echo ""
     print_status "Skills update complete!"
@@ -1003,7 +1037,7 @@ setup_skills() {
     echo ""
     echo -e "${BLUE}🔄 Re-run anytime to update everything:${NC}"
     echo "  $0 skills   # or: $0 update"
-    echo "  Updates: ai-rules skill links + submodules + golang + Anthropic (+ prompt-audit mirror, all agents) + Superpowers + humanizer + task-observer + show-me + mattpocock (grill-me, grilling, to-questionnaire)"
+    echo "  Updates: ai-rules skill links + submodules + golang + Anthropic (+ prompt-audit mirror, all agents) + Superpowers + humanizer + task-observer + show-me + mattpocock (grill-me, grilling, to-questionnaire) + ai-detect CLI"
 }
 
 # Main command handling

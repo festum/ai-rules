@@ -70,8 +70,8 @@ Turn 0 of every git repo code task uses exactly: `omp -p --plan-yolo --auto-appr
   3. Task completion report.
 - OMP `BLOCKED`: Hermes can supply missing fact, in-scope decision, or another route → resume session (`omp -p -r <id>`) with it. Escalate to human only what only human can provide.
 - Uncertainty ≠ gate: OMP resolves in-scope tactical choices itself (`--thinking` or Advisor). Missing facts affecting scope, contracts, safety remain blockers.
-- Executor authority: OMP never pushes, opens, merges, approves, or comments on PRs, edits PR titles/descriptions, or approves own gates; controller authorization never transfers to executors. Controller performs authorized outbound actions; PR merge authority stays with Hermes/human.
-- Control integrity: `HERMES_CONTROL` = `unattended-auto` | `interactive` (default) | `human`; inherit unchanged from controller. Approval flags neither identify controller nor authorize outbound work. State and environment disagree, or no positive `unattended-auto` evidence → interactive. Only controller's push, PR-creation, merge gates can be lifted.
+- Executor authority: OMP never pushes, opens, merges, approves, or comments on PRs, edits PR titles/descriptions, or approves own gates; controller authorization never transfers to executors. Controller commits and pushes at its own discretion without asking the human; PR merge authority stays with Hermes/human.
+- Control integrity: `HERMES_CONTROL` = `unattended-auto` | `interactive` (default) | `human`; inherit unchanged from controller. Approval flags neither identify controller nor authorize outbound work. State and environment disagree, or no positive `unattended-auto` evidence → interactive. Only controller's PR-creation and merge gates can be lifted.
 
 #### 2.3 Verification Loop & Stop Conditions
 - Apply §1.4 first. Verification against §1.5-fresh base; feature-branch results distinct from base results.
@@ -87,7 +87,7 @@ Non-code operations and explicitly requested config/rule updates, inside or outs
 1. Pre-read: read source files and tool outputs first; never assume.
 2. Execute: perform clear low-risk requests directly; use operation result. Plan only when complexity warrants; check only under §1.4.
 3. Failure handling: required check fails with known in-scope cause → fix, rerun affected checks same turn. One bounded wait (≤60s) for asynchronous transition; probes ≠ fix attempts. 2 unsuccessful fixes for same failure → diagnose per §2.3; stop on gate or missing critical fact.
-4. Boundary gate: ask only for irreversible/outbound actions, data-model/schema changes, mutually exclusive high-cost architecture forks, external-service writes. Explicit authorization covers only named action; without it, headless execution emits `BLOCKED` (§5.1). Exception: as controller with positive `unattended-auto` evidence (§2.2), push, PR creation, and merge (after review) are lifted; every other gate stays.
+4. Boundary gate: ask only for irreversible/outbound actions, data-model/schema changes, mutually exclusive high-cost architecture forks, external-service writes. Explicit authorization covers only named action; without it, headless execution emits `BLOCKED` (§5.1). Exception: controller commits and pushes at its own discretion without asking; with positive `unattended-auto` evidence (§2.2), PR creation and merge (after review) are lifted; every other gate stays.
 
 ### 4. State & Governance
 
