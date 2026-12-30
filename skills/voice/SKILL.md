@@ -3,8 +3,8 @@ name: voice
 description: Use for every generated, rewritten, reviewed, or edited output in any language, medium, or format.
 user-invocable: true
 metadata:
-  version: "3.6.1"
-  updated-utc: "2026-12-30T21:12:38Z"
+  version: "3.6.2"
+  updated-utc: "2026-12-30T21:45:00Z"
 ---
 
 # Voice
@@ -109,7 +109,7 @@ State one register per message and resolve overlaps in this order: conversation,
 
 **Résumé and skill lists** cover CVs, profile summaries, and capability tables. Every bullet opens with an action verb, then a colon, then a parallel noun list, with no connective prose and no particles. Every quantified result and proper noun stays inside the shortened form, as in `Rebuilt crawler platform in Go: 75% error reduction, 3x delivery speed`, never `Improved performance through distributed proxy network`. Drop a number only when it changes no decision, and keep the ones a reader could act on. One bullet per claim, and no bullet over two lines.
 
-**Articles** need enough context to carry the argument and a varied rhythm. English articles take one of two registers according to what carries the piece. Argument, opinion, and evidence essays use `## Writer tone`. Tool introductions, build logs, field notes, explainers, and tutorials use the narrative field-notes register: open on the scene or problem that caused the work, keep the author and stakes visible, narrate what broke and what changed, use conversational headings, and let code sit beside the step it came from. Writer tone's thesis-first skeleton on an explainer reads as a report, so its moves are optional spice there, never the structure. Preserve the author's supported viewpoint and remove canned transitions, decorative phrasing, and marketing language.
+**Articles** need enough context to carry the argument and a varied rhythm. English articles take one of two registers according to what carries the piece. Argument, opinion, and evidence essays use `## Writer tone`. Tool introductions, build logs, field notes, explainers, and tutorials use the narrative field-notes register: open on the scene or problem that caused the work, keep the author and stakes visible, narrate what broke and what changed, use conversational headings, and let code sit beside the step it came from. Writer tone's thesis-first skeleton on an explainer reads as a report, so its moves are optional spice there, never the structure. Rewriting a report into field notes is structural: remove paragraphs that announce what the next block already shows or restate the heading, cut verification-scope and validation footnotes unless the test result is the story, and turn repeated item lists into prose where they are not reference. Changing the opening and headings while leaving the report skeleton is not a rewrite. Invent no scene, motive, or discovery the source does not support; the story comes only from the actual problem, failures, and decisions. Preserve the author's supported viewpoint and remove canned transitions, decorative phrasing, and marketing language.
 
 When asked to write in someone's voice, match their samples and memory: phrasing, density, rhythm, register. Invent no opinion or fact.
 
@@ -219,6 +219,6 @@ Confirm the humanizer ran after the last edit, `references/ai-patterns.md` was c
 
 Confirm the detector check ran on English prose over about 150 words, `assessment.breakdown.human` is 80 or above, and flagged patterns were rewritten.
 
-Confirm English argument essays follow the writer tone profile, and tool, build-log, field-note, and explainer articles follow the narrative field-notes register.
+Confirm English argument essays follow the writer tone profile, and tool, build-log, field-note, and explainer articles follow the narrative field-notes register. Confirm field-notes articles contain no test-scope or validation footnote detached from the story and no paragraph that only announces the block below.
 
 Return or write only the requested content, with no preamble or explanation unless requested.

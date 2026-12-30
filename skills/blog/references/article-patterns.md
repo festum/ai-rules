@@ -14,7 +14,7 @@ Open with the event or thing itself: what shipped, changed, leaked, or appeared.
 
 - Show the thing: reproduce the behavior, include a screenshot or transcript, run the command, or show the code and output. Add a short explanation of how it works for a technical reader who has not used it.
 - Separate what happened from what it means. Use sections for consequences, comparisons with the previous version, limitations, and open questions. Headings can be short claims or questions (`How it works`, `Why build this?`, `What failed`, `What comes next`).
-- Keep source links and quotes close to the claim they support. Attribute quoted people and label rumours, estimates, and opinions. Say what was tested and what was not.
+- Keep source links and quotes close to the claim they support. Attribute quoted people and label rumours, estimates, and opinions. Say what was tested and what was not where that changes how a reader uses the result.
 - Use first person for judgment (`I think`, `I would not trust`, `my test showed`) and direct language for the assessment. The writer's stance should be visible, not hidden behind neutral summary.
 - End with the current assessment, a concrete caveat, or a specific next test. A short link note stays short: one to three paragraphs, the link, and the reason it matters. Do not expand it into an essay or add a generic summary.
 
@@ -24,7 +24,7 @@ Open with the problem or project that caused the exploration. Give enough contex
 
 - Use frequent specific headings, usually in lower-case conversational style. Prefer questions, claims, or named steps (`why it failed`, `step 1: reproduce it`, `what I still do not know`). A reader should be able to scan the headings as a table of contents.
 - Use numbered steps for procedures and thematic sections for discoveries. Keep paragraphs short and place commands, code, config, and output next to the explanation they support.
-- Use lists for steps, options, prerequisites, and checklists. Add a screenshot, diagram, or small visual when it removes ambiguity. Link to primary documentation and related explanations where useful, not as a decorative bibliography.
+- Use lists for steps, options, prerequisites, and checklists; when each entry carries a paragraph of comparison, write prose instead. Add a screenshot, diagram, or small visual when it removes ambiguity. Link to primary documentation and related explanations where useful, not as a decorative bibliography.
 - Write in first person with plain language and contractions. Address the reader directly in instructions (`you can ...`). State surprises, failed attempts, and limits: `I have not tested this at scale`, `this may not apply to ...`. Do not pretend the route was cleaner than it was.
 - End with what remains uncertain, a small practical note, a next experiment, or the references. A simple sign-off is fine; a grand lesson is not.
 

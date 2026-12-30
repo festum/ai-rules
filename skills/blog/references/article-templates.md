@@ -31,8 +31,8 @@ Eleven core structures for technical writing. Choose by the job the article must
 ## 4. Project or tool walkthrough
 
 - Use for: introducing a tool, library, experiment, or project the writer built or released.
-- Open with what it is, what it does, who it is for, and the link or install command.
-- Body: why it exists; how it works in plain terms; a small demo; architecture or code only where the reader needs it; limits, edge cases, and what comes next.
+- Open with the author's story: what the author was doing, what stopped working, and the missing piece. Then one paragraph on what it is, what it does, who it is for, and the link or install command.
+- Body: how it works in plain terms; a small demo; architecture or code only where the reader needs it; limits, edge cases, and what comes next.
 - Evidence: screenshot, terminal output, minimal code, sample input and output, repository or release link.
 - Close with the next step, known limitation, or open issue. Do not turn the walkthrough into a changelog.
 
