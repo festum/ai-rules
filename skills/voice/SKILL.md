@@ -3,8 +3,8 @@ name: voice
 description: Use for every generated, rewritten, reviewed, or edited output in any language, medium, or format.
 user-invocable: true
 metadata:
-  version: "3.6.0"
-  updated-utc: "2026-12-29T00:00:00Z"
+  version: "3.6.1"
+  updated-utc: "2026-12-30T21:12:38Z"
 ---
 
 # Voice
@@ -109,13 +109,13 @@ State one register per message and resolve overlaps in this order: conversation,
 
 **Résumé and skill lists** cover CVs, profile summaries, and capability tables. Every bullet opens with an action verb, then a colon, then a parallel noun list, with no connective prose and no particles. Every quantified result and proper noun stays inside the shortened form, as in `Rebuilt crawler platform in Go: 75% error reduction, 3x delivery speed`, never `Improved performance through distributed proxy network`. Drop a number only when it changes no decision, and keep the ones a reader could act on. One bullet per claim, and no bullet over two lines.
 
-**Articles** need enough context to carry the argument and a varied rhythm. Long-form English articles and essays use `## Writer tone`. Preserve the author's supported viewpoint and remove canned transitions, decorative phrasing, and marketing language.
+**Articles** need enough context to carry the argument and a varied rhythm. English articles take one of two registers according to what carries the piece. Argument, opinion, and evidence essays use `## Writer tone`. Tool introductions, build logs, field notes, explainers, and tutorials use the narrative field-notes register: open on the scene or problem that caused the work, keep the author and stakes visible, narrate what broke and what changed, use conversational headings, and let code sit beside the step it came from. Writer tone's thesis-first skeleton on an explainer reads as a report, so its moves are optional spice there, never the structure. Preserve the author's supported viewpoint and remove canned transitions, decorative phrasing, and marketing language.
 
 When asked to write in someone's voice, match their samples and memory: phrasing, density, rhythm, register. Invent no opinion or fact.
 
 ## Writer tone
 
-Long-form English articles and essays use this writer voice: analytical, first-principles reasoning, mechanical analogies, hard-pivot `But`, compressed declarative sentences, no consultant jargon or performed enthusiasm. Read `references/writer.md` before drafting for the complete profile, signature moves with verbatim example sentences, anti-patterns, and voice DNA. Use `references/writer-vocabulary.md`, `references/writer-terms.md`, and `references/writer-dictionary.md` for word choices, characteristic phrases, concept vocabulary, and plain-word substitutions.
+Long-form English argument essays use this writer voice: analytical, first-principles reasoning, mechanical analogies, hard-pivot `But`, compressed declarative sentences, no consultant jargon or performed enthusiasm. Not for tool introductions, build logs, field notes, explainers, or tutorials; those take the narrative field-notes register in `## Registers`. Read `references/writer.md` before drafting for the complete profile, signature moves with verbatim example sentences, anti-patterns, and voice DNA. Use `references/writer-vocabulary.md`, `references/writer-terms.md`, and `references/writer-dictionary.md` for word choices, characteristic phrases, concept vocabulary, and plain-word substitutions.
 
 - Rhythm: medium-to-long sentences with occasional short detonations; tight paragraphs, sparse commas, no padding.
 - Voice habits: address the reader directly, use contractions and first person, ask real questions, start sentences with `But`, `If`, `And`, or `So`, and use `However` rarely.
@@ -219,6 +219,6 @@ Confirm the humanizer ran after the last edit, `references/ai-patterns.md` was c
 
 Confirm the detector check ran on English prose over about 150 words, `assessment.breakdown.human` is 80 or above, and flagged patterns were rewritten.
 
-Confirm long-form English articles and essays follow the writer tone profile.
+Confirm English argument essays follow the writer tone profile, and tool, build-log, field-note, and explainer articles follow the narrative field-notes register.
 
 Return or write only the requested content, with no preamble or explanation unless requested.

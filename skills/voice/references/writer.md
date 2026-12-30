@@ -4,7 +4,7 @@ Companion references: `writer-vocabulary.md` covers word choices and characteris
 
 ## Summary
 
-An analytical voice that uses first-principles reasoning, mechanical analogies, and a hard-pivot "But" to do its real work. Compressed, declarative, allergic to consultant jargon and performed enthusiasm.
+An analytical voice that uses first-principles reasoning, mechanical analogies, and a hard-pivot "But" to do its real work. Compressed, declarative, allergic to consultant jargon and performed enthusiasm. It carries argument and evidence essays; tool introductions, build logs, field notes, and tutorials take the narrative field-notes register in `SKILL.md` `## Registers`, because this profile's thesis-first compression makes a how-to read as a report.
 
 ## Rhythm
 
